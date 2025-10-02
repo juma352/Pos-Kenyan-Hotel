@@ -7,6 +7,7 @@ use App\Livewire\Admin\Dashboard;
 use App\Livewire\Cashier\OrderScreen;
 use App\Livewire\Kitchen\Queue;
 use App\Livewire\Dashboard as GeneralDashboard;
+use App\Livewire\OrderHistory;
 
 Route::view('/', 'welcome');
 
@@ -35,3 +36,5 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
 Route::get('/cashier', OrderScreen::class)->middleware(['auth', 'role:cashier'])->name('cashier');
 Route::get('/kitchen', Queue::class)->middleware(['auth', 'role:kitchen'])->name('kitchen');
+
+Route::get('/orders/history', OrderHistory::class)->middleware(['auth'])->name('orders.history');

@@ -16,7 +16,8 @@ return new class extends Migration
             $table->string('table_number')->nullable();
             $table->foreignId('user_id')->nullable()->constrained()->onDelete('set null');
             $table->decimal('total', 10, 2)->default(0);
-            $table->enum('status', ['pending', 'completed', 'canceled'])->default('pending');
+            $table->enum('status', ['pending', 'preparing', 'ready', 'completed', 'canceled'])->default('pending');
+            $table->text('notes')->nullable();
             $table->timestamps();
         });
     }

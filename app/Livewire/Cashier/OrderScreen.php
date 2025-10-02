@@ -13,6 +13,8 @@ class OrderScreen extends Component
     public $cart = [];
     public $table_number;
     public $search = '';
+    public $selectedCategory = '';
+    public $notes = '';
 
     public function addToCart($mealId)
     {
@@ -36,10 +38,17 @@ class OrderScreen extends Component
 
     public function checkout()
     {
+        $this->validate([
+            'table_number' => 'required|string',
+            'cart' => 'required|array|min:1',
+        ]);
+
         $order = Order::create([
             'table_number' => $this->table_number,
+            'user_id' => auth()->id(),
             'total' => $this->total,
             'status' => 'pending',
+            'notes' => $this->notes,
         ]);
 
         foreach ($this->cart as $mealId => $item) {
@@ -49,16 +58,44 @@ class OrderScreen extends Component
                 'quantity' => $item['quantity'],
                 'price' => $item['price'],
             ]);
+
+            $meal = Meal::find($mealId);
+            if ($meal) {
+                $meal->decrementStock($item['quantity']);
+            }
         }
 
-        $this->reset(['cart', 'table_number']);
-        session()->flash('success', 'Order placed successfully.');
+        $this->reset(['cart', 'table_number', 'notes']);
+        session()->flash('success', 'Order #' . $order->id . ' placed successfully.');
+    }
+
+    public function updateQuantity($mealId, $quantity)
+    {
+        if ($quantity <= 0) {
+            unset($this->cart[$mealId]);
+        } else {
+            $this->cart[$mealId]['quantity'] = $quantity;
+        }
     }
 
     public function render()
     {
-        $meals = Meal::where('name', 'like', "%{$this->search}%")->get();
-        return view('livewire.cashier.order-screen', compact('meals'));
+        $query = Meal::with('category')
+            ->where('is_available', true)
+            ->where('stock', '>', 0);
+
+        if ($this->search) {
+            $query->where('name', 'like', "%{$this->search}%");
+        }
+
+        if ($this->selectedCategory) {
+            $query->where('category_id', $this->selectedCategory);
+        }
+
+        $meals = $query->get();
+        $categories = \App\Models\Category::all();
+
+        return view('livewire.cashier.order-screen', compact('meals', 'categories'));
     }
 }
 
